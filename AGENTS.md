@@ -26,8 +26,6 @@ This file tells AI agents (and maintainers) everything needed to work on, test, 
 | `toolkit/state.py` | TUI state persistence (`~/.config/pve-laptop-toolkit/state.json`). |
 | `toolkit/bash/core.sh` | Core UI helpers, config/backup helpers, host boot hooks (`pve-wifi-wait.sh`, `pve-wifi-apply-host.sh`, `pve-wifi-nat`), package installer, status/diagnostics, menus, CLI `main()`. |
 | `toolkit/bash/<feature>.sh` | One module per feature: `wifi`, `vm_bridge`, `port_forward`, `dns_hosts`, `lid_sleep`, `power_mgmt`, `sensors`, `hardware_info`, `wifi_tools`. Each registers its menu/quick/guided entries. |
-| `packages/` | 27 PVE 9.3 default `.deb` files + manifest/SHA256SUMS. Kept as a local seed for PVE 9.3 builds (also the legacy root reference bundle). |
-| `proxmox-laptop-setup.sh` | Original legacy PVE 9.3 reference script at repo root. Do not regenerate or overwrite it when working on the builder. |
 | `dist/` | Generated build output (gitignored; released as a zip asset on GitHub). |
 | `assets/header.svg` | Animated README header; contains a hard-coded version pill (`v1.0.0`) that must be bumped with releases. |
 | `README.md` | User-facing docs (short, concise, animated header). |
@@ -44,7 +42,7 @@ This file tells AI agents (and maintainers) everything needed to work on, test, 
 7. **TUI/CLI parity:** new options must be exposed both in `--set`/profile JSON and in the TUI Defaults screen; document them in `README.md` and `./pve-laptop-toolkit features`.
 8. **Release/package behavior:** packages are resolved against the target PVE suite (`pve-no-subscription`) + Debian `main`/`<suite>-updates`/`<suite>-security`, minus the `proxmox-ve` base closure, excluding Debian `firmware-*` (conflicts with `pve-firmware`). Keep SHA-256 verification mandatory.
 9. **Host compatibility:** target is Debian-based Proxmox VE (7.x bullseye, 8.x bookworm, 9.x trixie) with Bash, ifupdown2, systemd, iptables and python3. The build machine may be any Linux/macOS with Python 3.9+ and bash (the maintainer's dev host is not Debian/PVE and is not root, so the generated script cannot be run end-to-end as root there).
-10. **Legacy root bundle and seed:** leave `proxmox-laptop-setup.sh` and `packages/` untouched unless a task explicitly asks to change the seed. `dist/` and release archives are ignored by `.gitignore`.
+10. **No committed binaries:** the repository contains source only. Generated bundles (`dist/`) and release archives are ignored by `.gitignore`; package downloads and caches live outside the repo (`~/.cache/pve-laptop-toolkit/`). `--seed-dir` can optionally reuse `.deb` files from a user-provided directory.
 11. **Style:** small, readable stdlib Python with type hints where practical; shell uses `set -uo pipefail` (set by generator), quoted variables, `have()` checks, and UI helpers (`ui_banner`, `ui_section`, `ui_panel_begin/end`, `ui_kv`, `ok/warn/err/info`). Comments only where they add clarity.
 
 ## Testing and verification
@@ -80,8 +78,8 @@ Additional smoke checks:
 
 - **Generated script menu (non-root trick):** the script refuses to run as non-root, so source it without the final `main "$@"` line and call `main_menu` with `echo 0 |` in a `tmux` pane (e.g. 110×48). Verify the banner fits, Quick setup panel lists only selected features, and a subset build (e.g. `--features sensors`) has no omitted feature menus.
 - **TUI:** drive `./pve-laptop-toolkit tui --offline --output /tmp/demo` inside `tmux` (keys: `Enter`, arrows, `Space`, `b`, `q`). Use an isolated `XDG_CONFIG_HOME=/tmp/...` so tests don't touch the user's saved state. Test at 120 columns and ~80 columns.
-- **Network download path:** `./pve-laptop-toolkit build --release 8.4 --features sensors --no-seed --cache-dir /tmp/pve-cache-84 --output /tmp/pve-84-test` downloads and verifies bookworm packages.
-- **Reference parity:** PVE 9.3 default features resolve to the same 27 packages as `packages/MANIFEST.txt` (package names/versions; filenames are actual Debian pool names without `%3a`).
+- **Network download path:** `./pve-laptop-toolkit build --release 8.4 --features sensors --cache-dir /tmp/pve-cache-84 --output /tmp/pve-84-test` downloads and verifies bookworm packages.
+- **Default resolution check:** PVE 9.3 default features resolve to 27 packages (compare `--dry-run` output against the release bundle's `packages/MANIFEST.txt` when needed).
 - Clean `__pycache__` before committing if desired; it is gitignored.
 
 ## Versioning and release procedure (GitHub)
@@ -98,14 +96,14 @@ To release a new version `X.Y.Z`:
 2. **Bump the version everywhere it is hard-coded:**
    - `toolkit/features.py`: `APP_VERSION = "X.Y.Z"` (single source; propagates to CLI `--version`, TUI header, generated script `SCRIPT_VERSION`, README, metadata).
    - `assets/header.svg`: version pill `vX.Y.Z` (search `>v1.0.0<`).
-   - Run `grep -rn 'v1\.0\.0\|APP_VERSION\|2\.0\.0' --exclude-dir=dist --exclude-dir=packages .` and update any stale references (README uses the static release badge from GitHub, so it needs no manual bump).
+   - Run `grep -rn 'v1\.0\.0\|APP_VERSION' --exclude-dir=dist --exclude-dir=.git .` and update any stale references (README uses the static release badge from GitHub, so it needs no manual bump).
 3. **Run the full test and verification checklist above** (including a clean `rm -rf dist && ./pve-laptop-toolkit build --release latest --output dist`). Confirm `bash dist/proxmox-laptop-setup.sh --version` prints `X.Y.Z`, checksums verify and `bash -n` passes.
 4. **Build the release asset** (outside the repo or in the ignored repo root):
    ```bash
    rm -f "proxmox-ve-laptop-toolkit-${VERSION}-bundle.zip"   # VERSION=X.Y.Z
    (cd dist && zip -r "../proxmox-ve-laptop-toolkit-${VERSION}-bundle.zip" .)
    ```
-   The zip contains `proxmox-laptop-setup.sh`, `README.md`, `packages/` (deb + manifest + SHA256SUMS), `build-info.json`, `config-profile.json`.
+   The zip contains the generated `proxmox-laptop-setup.sh`, `README.md`, generated `packages/` directory (deb + manifest + SHA256SUMS), `build-info.json`, `config-profile.json`.
 5. **Commit and tag:**
    ```bash
    git add -A

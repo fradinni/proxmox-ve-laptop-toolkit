@@ -1086,7 +1086,7 @@ class TUIApp:
             output_dir=Path(self.output).expanduser(),
             offline=self.offline,
             refresh=False,
-            seed_dirs=[APP_ROOT / "packages"] if (APP_ROOT / "packages").is_dir() else [],
+            seed_dirs=[],
             cache_dir=None,
             dry_run=False,
             verify=True,

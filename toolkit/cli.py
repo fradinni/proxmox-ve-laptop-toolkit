@@ -12,8 +12,6 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 from . import APP_NAME, APP_VERSION, FEATURES, FEATURE_IDS, FEATURES_BY_ID
 from . import builder, features as feat, generator, releases, state
 
-APP_ROOT = Path(__file__).resolve().parent.parent
-
 # ---------------------------------------------------------------------------
 # Small terminal styling helpers (never required for functionality)
 # ---------------------------------------------------------------------------
@@ -240,17 +238,8 @@ def select_release(release_arg: Optional[str], rels: List[releases.Release]) -> 
     raise ValueError(f"release '{arg}' not found in the catalog (available: {avail})")
 
 
-def _default_seed_dirs(args) -> List[Path]:
-    seeds: List[Path] = []
-    if getattr(args, "no_seed", False):
-        return seeds
-    for s in getattr(args, "seed_dir", None) or []:
-        seeds.append(Path(s).expanduser())
-    if not seeds:
-        candidate = APP_ROOT / "packages"
-        if candidate.is_dir():
-            seeds.append(candidate)
-    return seeds
+def _seed_dirs(args) -> List[Path]:
+    return [Path(s).expanduser() for s in (getattr(args, "seed_dir", None) or [])]
 
 
 # ---------------------------------------------------------------------------
@@ -416,7 +405,7 @@ def cmd_build(args) -> int:
 
     req = builder.BuildRequest(
         release=rel, features=selected, profile=profile, output_dir=Path(args.output).expanduser(),
-        offline=args.offline, refresh=args.refresh, seed_dirs=_default_seed_dirs(args),
+        offline=args.offline, refresh=args.refresh, seed_dirs=_seed_dirs(args),
         cache_dir=Path(args.cache_dir).expanduser() if args.cache_dir else None,
         dry_run=args.dry_run, verify=not args.no_verify,
         catalog_source=meta.source, catalog_fetched=meta.fetched_at,
@@ -543,8 +532,7 @@ def build_parser() -> argparse.ArgumentParser:
     pb.add_argument("--output", "-o", default="dist", help="output directory (default: dist)")
     pb.add_argument("--offline", action="store_true", help="no network: use cached indexes/packages")
     pb.add_argument("--refresh", action="store_true", help="ignore cached package indexes and re-download them")
-    pb.add_argument("--seed-dir", action="append", default=[], help="directory whose .deb files may be reused")
-    pb.add_argument("--no-seed", action="store_true", help="do not reuse ./packages as a local seed")
+    pb.add_argument("--seed-dir", action="append", default=[], help="directory whose .deb files may be reused (matched by SHA-256)")
     pb.add_argument("--cache-dir", default=None, help="override the cache directory")
     pb.add_argument("--dry-run", action="store_true", help="resolve dependencies and show the plan only")
     pb.add_argument("--no-verify", action="store_true", help="skip bash -n and checksum verification")

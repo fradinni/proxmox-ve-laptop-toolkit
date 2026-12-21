@@ -22,7 +22,7 @@
 
 ## 🚀 Quick start
 
-**Requirements:** Linux/macOS (or WSL) with Python 3.9+ (standard library only; `curses` for the TUI) and `bash`. Internet is needed on the build machine for the first package index fetch; cached/seed packages let later builds run offline.
+**Requirements:** Linux/macOS (or WSL) with Python 3.9+ (standard library only; `curses` for the TUI) and `bash`. Internet is needed on the build machine for the first package index fetch and package downloads; cached packages let later builds run offline.
 
 ```bash
 git clone git@github.com:fradinni/proxmox-ve-laptop-toolkit.git
@@ -119,7 +119,7 @@ Values are validated before building: CIDR syntax, gateway inside the Wi-Fi subn
 | `features` | Feature catalog, packages and defaults schema (`--json`) |
 | `defaults` | Effective defaults profile with validation errors |
 
-Useful `build` flags: `--release ID\|latest`, `--features SPEC`, `--profile FILE`, `--set SEC.KEY=VALUE`, `--output DIR`, `--offline`, `--refresh`, `--dry-run`, `--seed-dir DIR`, `--no-seed`, `--cache-dir DIR`, `--no-verify`, `--json`.
+Useful `build` flags: `--release ID\|latest`, `--features SPEC`, `--profile FILE`, `--set SEC.KEY=VALUE`, `--output DIR`, `--offline`, `--refresh`, `--dry-run`, `--seed-dir DIR`, `--cache-dir DIR`, `--no-verify`, `--json`.
 
 ```bash
 # See what would be bundled without downloading anything
@@ -141,7 +141,7 @@ embedded defaults ────────────────────�
 
 - **Release catalog** is cached for 6 hours in `~/.cache/pve-laptop-toolkit/` (`PVE_TOOLKIT_CACHE` overrides; a built-in 14-release catalog covers fully offline first runs).
 - **Package indexes** are fetched for `pve-no-subscription` on the target suite plus Debian `main`, `<suite>-updates` and `<suite>-security`, with `Packages.gz`/`.xz` support.
-- **Packages** are downloaded in parallel to a content-addressed cache, verified by SHA-256, and seeded from the repository's `packages/` directory when possible (PVE 9.3 default builds need no download). Debian `firmware-*` packages are excluded because Proxmox ships `pve-firmware`.
+- **Packages** are downloaded in parallel to a content-addressed cache (`~/.cache/pve-laptop-toolkit/debs`), verified by SHA-256 and reused across builds; `--seed-dir DIR` can import `.deb` files from a local directory. Debian `firmware-*` packages are excluded because Proxmox ships `pve-firmware`.
 - **Verification** runs `bash -n` on the generated script and re-checks every package checksum unless `--no-verify` is given.
 - **Generated script** re-verifies `SHA256SUMS` on the host, installs only missing/older packages with `dpkg -i --force-confdef --force-confold`, then runs `dpkg --configure -a` and `dpkg --audit`.
 
@@ -160,10 +160,9 @@ toolkit/
 ├── state.py              TUI state persistence
 └── bash/                 modular Bash templates (core + one per feature)
 assets/header.svg         animated README banner
-packages/                 PVE 9.3 offline package seed (legacy reference bundle)
 ```
 
-The repository-root `proxmox-laptop-setup.sh` + `packages/` form the original PVE 9.3 reference bundle; the builder app supersedes it and uses `packages/` as a local seed.
+Build caches and TUI state live outside the repository: `~/.cache/pve-laptop-toolkit/` and `~/.config/pve-laptop-toolkit/`.
 
 ## 📄 License
 
