@@ -1,0 +1,18 @@
+# Build output (bundles are attached to GitHub releases)
+dist/
+release/
+*.zip
+*.tar.gz
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# OS / editors
+.DS_Store
+*.swp
+.idea/
+.vscode/
