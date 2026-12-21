@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 APP_NAME = "PVE Laptop Toolkit"
-APP_VERSION = "1.1.0"
+APP_VERSION = "1.0.1"
 
 
 @dataclass(frozen=True)

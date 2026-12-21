@@ -8,7 +8,7 @@ This file tells AI agents (and maintainers) everything needed to work on, test, 
 - **Audience:** users preparing an offline Proxmox VE laptop host; bundles are copied to USB and run as root on the PVE host.
 - **Stack:** Python 3.9+ standard library only (`curses` TUI, `urllib`, `argparse`, etc.) + Bash templates + `bash -n`.
 - **Repository:** `git@github.com:fradinni/proxmox-ve-laptop-toolkit.git` (public, default branch `main`, owner `fradinni`).
-- **Version:** single source of truth is `APP_VERSION` in `toolkit/features.py`. Currently `1.1.0` (released as `v1.1.0`).
+- **Version:** single source of truth is `APP_VERSION` in `toolkit/features.py`. Currently `1.0.1` (released as `v1.0.1`).
 - **License:** MIT (`LICENSE`). UI and docs are in English.
 
 ## Codebase map
@@ -27,7 +27,7 @@ This file tells AI agents (and maintainers) everything needed to work on, test, 
 | `toolkit/bash/core.sh` | Core UI helpers, config/backup helpers, host boot hooks (`pve-wifi-wait.sh`, `pve-wifi-apply-host.sh`, `pve-wifi-nat`), package installer, status/diagnostics, menus, CLI `main()`. |
 | `toolkit/bash/<feature>.sh` | One module per feature: `wifi`, `vm_bridge`, `port_forward`, `dns_hosts`, `lid_sleep`, `power_mgmt`, `sensors`, `hardware_info`, `wifi_tools`. Each registers its menu/quick/guided entries. |
 | `dist/` | Generated build output (gitignored; never committed — release assets are source archives built from the tag with `git archive`, not `dist/`). |
-| `assets/header.svg` | Animated README header; contains a hard-coded version pill (`v1.1.0`) that must be bumped with releases. |
+| `assets/header.svg` | Animated README header; contains a hard-coded version pill (`v1.0.1`) that must be bumped with releases. |
 | `README.md` | User-facing docs (short, concise, animated header). |
 | `AGENTS.md` | This file. |
 
@@ -95,8 +95,8 @@ To release a new version `X.Y.Z`:
    ```
 2. **Bump the version everywhere it is hard-coded:**
    - `toolkit/features.py`: `APP_VERSION = "X.Y.Z"` (single source; propagates to CLI `--version`, TUI header, generated script `SCRIPT_VERSION`, README, metadata).
-   - `assets/header.svg`: version pill `vX.Y.Z` (search `>v1.1.0<`).
-   - Run `grep -rn 'v1\.1\.0\|APP_VERSION' --exclude-dir=dist --exclude-dir=.git .` and update any stale references (README uses the static release badge from GitHub, so it needs no manual bump).
+   - `assets/header.svg`: version pill `vX.Y.Z` (search `>v1.0.1<`).
+   - Run `grep -rn 'v1\.0\.1\|APP_VERSION' --exclude-dir=dist --exclude-dir=.git .` and update any stale references (README uses the static release badge from GitHub, so it needs no manual bump).
 3. **Run the full test and verification checklist above** (including a clean `rm -rf dist && ./pve-laptop-toolkit build --release latest --output dist`). Confirm `bash dist/proxmox-laptop-setup.sh --version` prints `X.Y.Z`, checksums verify and `bash -n` passes.
 4. **Commit, tag and push first** (the release archives are built from the tag):
    ```bash
