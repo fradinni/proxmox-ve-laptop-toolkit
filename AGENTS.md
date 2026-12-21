@@ -26,7 +26,7 @@ This file tells AI agents (and maintainers) everything needed to work on, test, 
 | `toolkit/state.py` | TUI state persistence (`~/.config/pve-laptop-toolkit/state.json`). |
 | `toolkit/bash/core.sh` | Core UI helpers, config/backup helpers, host boot hooks (`pve-wifi-wait.sh`, `pve-wifi-apply-host.sh`, `pve-wifi-nat`), package installer, status/diagnostics, menus, CLI `main()`. |
 | `toolkit/bash/<feature>.sh` | One module per feature: `wifi`, `vm_bridge`, `port_forward`, `dns_hosts`, `lid_sleep`, `power_mgmt`, `sensors`, `hardware_info`, `wifi_tools`. Each registers its menu/quick/guided entries. |
-| `dist/` | Generated build output (gitignored; released as both `.zip` and `.tar.gz` assets on GitHub). |
+| `dist/` | Generated build output (gitignored; never committed — release assets are source archives built from the tag with `git archive`, not `dist/`). |
 | `assets/header.svg` | Animated README header; contains a hard-coded version pill (`v1.0.0`) that must be bumped with releases. |
 | `README.md` | User-facing docs (short, concise, animated header). |
 | `AGENTS.md` | This file. |
@@ -98,14 +98,7 @@ To release a new version `X.Y.Z`:
    - `assets/header.svg`: version pill `vX.Y.Z` (search `>v1.0.0<`).
    - Run `grep -rn 'v1\.0\.0\|APP_VERSION' --exclude-dir=dist --exclude-dir=.git .` and update any stale references (README uses the static release badge from GitHub, so it needs no manual bump).
 3. **Run the full test and verification checklist above** (including a clean `rm -rf dist && ./pve-laptop-toolkit build --release latest --output dist`). Confirm `bash dist/proxmox-laptop-setup.sh --version` prints `X.Y.Z`, checksums verify and `bash -n` passes.
-4. **Build the release assets — both `.zip` and `.tar.gz`** (outside the repo or in the ignored repo root):
-   ```bash
-   rm -f "proxmox-ve-laptop-toolkit-${VERSION}-bundle.zip" "proxmox-ve-laptop-toolkit-${VERSION}-bundle.tar.gz"   # VERSION=X.Y.Z
-   (cd dist && zip -qr "../proxmox-ve-laptop-toolkit-${VERSION}-bundle.zip" .)
-   tar -C dist -czf "proxmox-ve-laptop-toolkit-${VERSION}-bundle.tar.gz" .
-   ```
-   Both archives contain the same generated files: `proxmox-laptop-setup.sh`, `README.md`, generated `packages/` directory (deb + manifest + SHA256SUMS), `build-info.json`, `config-profile.json`. Always publish **both formats** on every GitHub Release (do not publish zip only).
-5. **Commit and tag:**
+4. **Commit, tag and push first** (the release archives are built from the tag):
    ```bash
    git add -A
    git commit -m "release: v${VERSION}"
@@ -113,24 +106,35 @@ To release a new version `X.Y.Z`:
    git push origin main
    git push origin "v${VERSION}"
    ```
-6. **Publish the GitHub Release** with notes and both bundle archives:
+5. **Build the release assets — repository source archives in both `.zip` and `.tar.gz`** (outside the repo or in the ignored repo root):
+   ```bash
+   rm -f "proxmox-ve-laptop-toolkit-${VERSION}.zip" "proxmox-ve-laptop-toolkit-${VERSION}.tar.gz"   # VERSION=X.Y.Z
+   git archive --format=zip --prefix="proxmox-ve-laptop-toolkit-${VERSION}/" \
+     -o "proxmox-ve-laptop-toolkit-${VERSION}.zip" "v${VERSION}"
+   git archive --format=tar.gz --prefix="proxmox-ve-laptop-toolkit-${VERSION}/" \
+     -o "proxmox-ve-laptop-toolkit-${VERSION}.tar.gz" "v${VERSION}"
+   ```
+   The archives contain the **tracked repository source files** at the tag (`README.md`, `AGENTS.md`, `LICENSE`, `assets/`, `pve-laptop-toolkit`, `toolkit/`, `.gitignore`) — **not** `dist/`, generated packages/scripts, caches or `.git/`. Always publish **both formats** on every GitHub Release (do not publish zip only). If a prebuilt bundle is also wanted, build it via the app and attach it separately with a clear suffix (e.g. `-pve9.3-bundle.zip`); do not substitute it for the source archives.
+6. **Publish the GitHub Release** with notes and both source archives:
    ```bash
    gh release create "v${VERSION}" \
-     "proxmox-ve-laptop-toolkit-${VERSION}-bundle.zip" \
-     "proxmox-ve-laptop-toolkit-${VERSION}-bundle.tar.gz" \
+     "proxmox-ve-laptop-toolkit-${VERSION}.zip" \
+     "proxmox-ve-laptop-toolkit-${VERSION}.tar.gz" \
      --repo fradinni/proxmox-ve-laptop-toolkit \
      --title "v${VERSION}" \
      --generate-notes
    ```
    (Optionally pass `--notes-file notes.md` for hand-written highlights; use `--latest` if promoting the newest release.)
-7. **Verify the release is public and both assets exist:**
+7. **Verify the release is public and both assets exist and contain repo files:**
    ```bash
    gh release view "v${VERSION}" --repo fradinni/proxmox-ve-laptop-toolkit
    gh release view "v${VERSION}" --repo fradinni/proxmox-ve-laptop-toolkit \
      --json assets --jq '.assets[].name'
+   unzip -l "proxmox-ve-laptop-toolkit-${VERSION}.zip"
+   tar -tzf "proxmox-ve-laptop-toolkit-${VERSION}.tar.gz"
    git ls-remote --tags git@github.com:fradinni/proxmox-ve-laptop-toolkit.git
    ```
-   Confirm both `proxmox-ve-laptop-toolkit-${VERSION}-bundle.zip` and `proxmox-ve-laptop-toolkit-${VERSION}-bundle.tar.gz` are attached, then report the release URL (`https://github.com/fradinni/proxmox-ve-laptop-toolkit/releases/tag/v${VERSION}`) and each asset name/size.
+   Confirm both `proxmox-ve-laptop-toolkit-${VERSION}.zip` and `proxmox-ve-laptop-toolkit-${VERSION}.tar.gz` are attached and contain the repo source tree (no `dist/` or `.git/`), then report the release URL (`https://github.com/fradinni/proxmox-ve-laptop-toolkit/releases/tag/v${VERSION}`) and each asset name/size.
 
 Notes:
 
