@@ -53,7 +53,7 @@ dns_hosts_menu() {
     case "$c" in
       1)
         local def input dns_norm=""
-        def="${WIFI_DNS:-$(current_nameservers)}"
+        def="${WIFI_DNS:-${PROFILE_WIFI_DNS:-$(current_nameservers)}}"
         [[ -n "$def" ]] || def="1.1.1.1 9.9.9.9"
         ask "DNS servers (space separated)" "$def" input || continue
         if ! dns_norm="$(normalize_dns_list "$input")"; then

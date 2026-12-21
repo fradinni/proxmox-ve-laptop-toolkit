@@ -1357,7 +1357,7 @@ guided_setup() {
 # -----------------------------------------------------------------------------
 # Menu registry and main menu
 # -----------------------------------------------------------------------------
-MENU_CATS=("Getting started" "Connectivity" "Virtual machines" "Laptop" "Maintenance")
+MENU_CATS=("Getting started" "Connectivity" "Virtual machines" "Laptop" "Hardware & diagnostics" "Maintenance")
 MENU_CATS_ARR=(); MENU_ORDERS=(); MENU_LABELS=(); MENU_DESCS=(); MENU_FUNCS=()
 
 menu_add() {
@@ -1407,13 +1407,12 @@ main_menu() {
     ui_banner
     load_config
     show_status_brief
-    local cat i idx label desc
+    local cat i=0 idx label desc
     run_funcs=()
     for cat in "${MENU_CATS[@]}"; do
       menu_render_entries "$cat"
       [[ ${#RENDER_IDX[@]} -eq 0 ]] && continue
       ui_top_label "$cat"
-      i=0
       for idx in "${RENDER_IDX[@]}"; do
         i=$((i+1))
         label="${MENU_LABELS[$idx]}"; desc="${MENU_DESCS[$idx]}"

@@ -326,7 +326,8 @@ apply_config_files() {
 # Resolve the interface to use from a value ("auto" or explicit name).
 # Prints the interface name or returns 1.
 wifi_pick_interface() {
-  local wanted="${1:-auto}" default_iface="${2:-}" -a ifaces=() sel i d iface=""
+  local wanted="${1:-auto}" default_iface="${2:-}" sel i d iface=""
+  local -a ifaces=()
   mapfile -t ifaces < <(detect_wifi_ifaces)
   if [[ ${#ifaces[@]} -eq 0 ]]; then
     if have rfkill; then
@@ -462,12 +463,21 @@ configure_wifi_wizard() {
     else
       warn "Scan returned no networks (interface may be busy or not associated). Enter an SSID manually."
     fi
+    local sel sel_default=""
+    if [[ -n "$def_ssid" ]]; then
+      local _idx=1 _s
+      for line in "${scan_lines[@]}"; do
+        IFS='|' read -r _s _ _ _ _ <<< "$line"
+        if [[ "$_s" == "$def_ssid" ]]; then sel_default="$_idx"; break; fi
+        ((_idx++))
+      done
+      [[ -z "$sel_default" ]] && sel_default="d"
+    fi
     echo "  m) Enter SSID manually"
     [[ -n "$def_ssid" ]] && echo "  d) Use preconfigured SSID: $def_ssid"
     echo "  r) Rescan"
     echo "  b) Back"
-    local sel
-    ask "Select network" "" sel || return 1
+    ask "Select network" "$sel_default" sel || return 1
     case "${sel,,}" in
       b|back) return 1 ;;
       r|rescan) continue ;;
@@ -488,7 +498,11 @@ configure_wifi_wizard() {
         if [[ "$sel" =~ ^[0-9]+$ ]] && (( sel >= 1 && sel <= ${#scan_lines[@]} )); then
           local sig2 ch2 bss2
           IFS='|' read -r ssid sig2 ch2 detected_sec bss2 <<< "${scan_lines[$((sel-1))]}"
-          hidden="no"
+          if [[ -n "$def_ssid" && "$ssid" == "$def_ssid" && "$def_hidden" == "yes" ]]; then
+            hidden="yes"
+          else
+            hidden="no"
+          fi
           break
         else
           err "Invalid choice."

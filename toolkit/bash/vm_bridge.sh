@@ -165,7 +165,7 @@ prompt_vmbr_settings() {
   done
   VMBR_ADDR="$addr"
 
-  local def_start="" def_end="" start end
+  local def_start="" def_end="" start="" end=""
   read -r def_start def_end < <(py_ip suggest_dhcp "$VMBR_ADDR" 2>/dev/null) || true
   if [[ -z "$def_start" || -z "$def_end" ]]; then
     warn "The subnet $VMBR_ADDR is too small to allocate a DHCP range (a /30 has no spare addresses)."
@@ -175,15 +175,18 @@ prompt_vmbr_settings() {
     VMBR_DHCP_END=""
     return 0
   fi
-  start="${VMBR_DHCP_START:-$def_start}"
-  end="${VMBR_DHCP_END:-$def_end}"
-  if ! py_ip valid_dhcp_range "$VMBR_ADDR" "$start" "$end" 2>/dev/null; then
-    if [[ -n "${PROFILE_VMBR_DHCP_START:-}" ]] && [[ -n "${PROFILE_VMBR_DHCP_END:-}" ]] \
-       && py_ip valid_dhcp_range "$VMBR_ADDR" "$PROFILE_VMBR_DHCP_START" "$PROFILE_VMBR_DHCP_END" 2>/dev/null; then
-      start="$PROFILE_VMBR_DHCP_START"; end="$PROFILE_VMBR_DHCP_END"
-    else
-      start="$def_start"; end="$def_end"
-    fi
+  local prof_start="${PROFILE_VMBR_DHCP_START:-}" prof_end="${PROFILE_VMBR_DHCP_END:-}"
+  if [[ "$VMBR_ENABLED" == "yes" && -n "$VMBR_DHCP_START" && -n "$VMBR_DHCP_END" ]] \
+     && py_ip valid_dhcp_range "$VMBR_ADDR" "$VMBR_DHCP_START" "$VMBR_DHCP_END" 2>/dev/null; then
+    start="$VMBR_DHCP_START"; end="$VMBR_DHCP_END"
+  elif [[ -n "$prof_start" && -n "$prof_end" ]] \
+       && py_ip valid_dhcp_range "$VMBR_ADDR" "$prof_start" "$prof_end" 2>/dev/null; then
+    start="$prof_start"; end="$prof_end"
+  elif [[ -n "$VMBR_DHCP_START" && -n "$VMBR_DHCP_END" ]] \
+       && py_ip valid_dhcp_range "$VMBR_ADDR" "$VMBR_DHCP_START" "$VMBR_DHCP_END" 2>/dev/null; then
+    start="$VMBR_DHCP_START"; end="$VMBR_DHCP_END"
+  else
+    start="$def_start"; end="$def_end"
   fi
 
   local dhcp_default="y"
